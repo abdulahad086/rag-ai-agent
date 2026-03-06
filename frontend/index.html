@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI RAG System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="ElectricBorder.css">
+    <link rel="stylesheet" href="Lightning.css">
+    <style>
+        :root {
+            --primary: #34eb8f;
+            --secondary: #2196f3;
+            --bg: #050505;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --text: #ffffff;
+            --error: #ff4444;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        /* Lightning Canvas fix */
+        canvas.lightning-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 700px;
+            background: rgba(10, 10, 10, 0.7);
+            backdrop-filter: blur(25px);
+            padding: 2.5rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.82);
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 2.2rem;
+            margin-bottom: 2rem;
+            letter-spacing: -0.5px;
+            text-shadow: 0 0 20px rgba(52, 235, 143, 0.4);
+        }
+
+        .section {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px 20px;
+            border-radius: 12px;
+            color: white;
+            outline: none;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(52, 235, 143, 0.15);
+        }
+
+        button {
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .btn-query {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .btn-upload {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            filter: brightness(1.2);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #response {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 1.5rem;
+            border-radius: 14px;
+            min-height: 100px;
+            line-height: 1.8;
+            font-size: 1.05rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .loader {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255, 255, 255, .3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+            margin-right: 12px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status {
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .error {
+            color: var(--error);
+            border-left: 3px solid var(--error);
+            background: rgba(255, 68, 68, 0.05);
+            padding-left: 15px;
+        }
+
+        .success {
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Lightning Background -->
+    <canvas id="lightningCanvas" class="lightning-container"></canvas>
+
+    <div id="mainWrapper" style="display: inline-block; position: relative; border-radius: 24px;">
+        <div class="container" id="appContainer">
+            <h1>AI RAG Assistant</h1>
+
+            <div class="section">
+                <div class="section-title">1. Upload Documents</div>
+                <div class="input-group">
+                    <input type="file" id="pdfFile" accept=".pdf,.txt">
+                    <button class="btn-upload" onclick="upload()">
+                        <div id="uploadLoader" class="loader"></div>
+                        Upload
+                    </button>
+                </div>
+                <div style="margin-top: 15px; display: flex; align-items: center; gap: 10px; font-size: 0.9rem;">
+                    <span style="color: #666;">No file ready?</span>
+                    <button onclick="simulateUpload()"
+                        style="background: rgba(52, 235, 143, 0.1); padding: 6px 14px; border: 1px solid var(--primary); color: var(--primary); font-size: 0.85rem; border-radius: 8px;">
+                        Try with Sample Data
+                    </button>
+                </div>
+                <div id="uploadStatus" class="status" style="margin-top: 15px; font-size: 0.95rem;"></div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">2. Ask Questions</div>
+                <div class="input-group">
+                    <input type="text" id="question" placeholder="Ask something about your docs...">
+                    <button class="btn-query" onclick="ask()">
+                        <div id="askLoader" class="loader"></div>
+                        Ask
+                    </button>
+                </div>
+                <div id="response">Waiting for query...</div>
+            </div>
+
+            <div style="text-align: center; opacity: 0.4; font-size: 0.75rem; margin-top: 10px;">
+                Powered by HuggingFace (Free Embeddings) & Groq AI
+            </div>
+        </div>
+    </div>
+
+    <script src="ElectricBorder.js"></script>
+    <script src="Lightning.js"></script>
+    <script>
+        // Initialize Effects
+        window.addEventListener('load', () => {
+            // Neon Border
+            new ElectricBorder(document.getElementById('mainWrapper'), {
+                color: '#34eb8f',
+                speed: 1.2,
+                chaos: 0.15,
+                borderRadius: 24
+            });
+
+            // Lightning Background
+            new Lightning(document.getElementById('lightningCanvas'), {
+                hue: 150, // Matches the green theme (120-150 range)
+                xOffset: 0,
+                speed: 0.8,
+                intensity: 1.2,
+                size: 0.8
+            });
+        });
+
+        async function simulateUpload() {
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerText = "Simulating sample upload...";
+            statusDiv.className = 'status';
+
+            try {
+                const res = await fetch('/download-sample');
+                const text = await res.text();
+
+                const file = new File([text], 'sample_data.txt', { type: 'text/plain' });
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusDiv.className = 'status success';
+                    statusDiv.innerText = "✅ Sample Data Loaded! Ask your questions.";
+                } else {
+                    statusDiv.className = 'status error';
+                    statusDiv.innerText = "Error: " + (data.detail || "Upload failed");
+                }
+            } catch (e) {
+                statusDiv.className = 'status error';
+                statusDiv.innerText = "Simulation failed: " + e.message;
+            }
+        }
+
+        async function upload() {
+            const fileInput = document.getElementById('pdfFile');
+            const statusDiv = document.getElementById('uploadStatus');
+            const loader = document.getElementById('uploadLoader');
+
+            if (!fileInput.files[0]) {
+                statusDiv.className = 'status error';
+                statusDiv.innerText = "Please select a file first.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            loader.style.display = 'block';
+            statusDiv.innerText = "Uploading & indexing...";
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusDiv.className = 'status success';
+                    statusDiv.innerText = "✅ " + (data.message || "Upload successful!");
+                } else {
+                    statusDiv.className = 'status error';
+                    statusDiv.innerText = "Error: " + (data.detail || data.message || "Upload failed");
+                }
+            } catch (e) {
+                statusDiv.className = 'status error';
+                statusDiv.innerText = "Connection failed: " + e.message;
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        async function ask() {
+            const qInput = document.getElementById('question');
+            const question = qInput.value;
+            const resDiv = document.getElementById('response');
+            const loader = document.getElementById('askLoader');
+
+            if (!question) return;
+
+            loader.style.display = 'block';
+            resDiv.className = '';
+            resDiv.innerText = "Searching documents and thinking...";
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    resDiv.innerText = data.answer;
+                } else {
+                    resDiv.className = 'error';
+                    resDiv.innerText = "Server Error: " + (data.detail || "Internal Server Error");
+                }
+            } catch (e) {
+                resDiv.className = 'error';
+                resDiv.innerText = "Error: Could not connect to the server.";
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>
